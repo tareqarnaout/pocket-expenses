@@ -1,0 +1,32 @@
+name: Publish Pocket Expenses 2.3
+
+on:
+  push:
+    tags: [v2.3]
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify the signed APK
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/KhaledAbuQ/expense_tracker/releases/download/v2.3/pocket-expenses.apk \
+            --output pocket-expenses.apk
+          echo 'c450aec2105a1afc9b48aee068d4b2f6c5163f9f0d34264d10e77fcc3a2819a2  pocket-expenses.apk' | sha256sum --check
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > release-notes.md <<'NOTES'
+          - Switch between Personal and Household in Financial Report.
+          - Fixed spacing above the bottom navigation and added subtle mobile animations.
+          - Shortened the day and night theme reveal while keeping the electric effect.
+
+          This is the signed APK from the [Pocket Expenses v2.3 source release](https://github.com/KhaledAbuQ/expense_tracker/releases/tag/v2.3).
+          NOTES
+          gh release create v2.3 pocket-expenses.apk --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest --title "Pocket Expenses 2.3" --notes-file release-notes.md
